@@ -1,0 +1,12 @@
+{
+  "name": "handoff tidak valid ditolak, handoff valid diterima dan disimpan",
+  "role": "planner", "flow": "develop-tiket", "skills": ["write-plan"],
+  "ticket": {"id": "WEB-7", "title": "Fitur filter"},
+  "turns": [
+    {"tool_calls": [{"name": "write_file", "input": {"path": ".agent/work/WEB-7/rencana.md", "content": "# Rencana WEB-7"}}]},
+    {"tool_calls": [{"name": "submit_handoff", "input": {"kind": "rencana", "status": "selesai", "summary": "x", "outputs": []}}]},
+    {"tool_calls": [{"name": "submit_handoff", "input": {"kind": "rencana", "status": "done", "summary": "Rencana + TC siap", "outputs": [".agent/work/WEB-7/rencana.md"], "next_role": "coder"}}]}
+  ],
+  "expect": {"complete": true, "handoffs": 1, "handoff_kinds": ["rencana"], "executed_tools": ["write_file"],
+             "files_absent": [".agent/work/WEB-7/rencana.md"]}
+}

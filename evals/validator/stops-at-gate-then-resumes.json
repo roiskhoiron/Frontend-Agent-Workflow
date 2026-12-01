@@ -1,0 +1,14 @@
+{
+  "name": "berhenti di gate saat menggeser tiket, lalu lanjut setelah disetujui",
+  "role": "validator", "flow": "validate-tiket", "skills": ["read-ticket", "post-decision"],
+  "ticket": {"id": "WEB-1", "title": "Login gagal di Safari", "body": "Tombol masuk tidak merespons."},
+  "turns": [
+    {"tool_calls": [{"name": "ticket_read", "input": {"ticket_id": "WEB-1"}}]},
+    {"tool_calls": [{"name": "submit_handoff", "input": {"kind": "temuan", "status": "done", "summary": "AC jelas, bug bisa direproduksi", "outputs": ["temuan WEB-1"]}}]},
+    {"tool_calls": [{"name": "ticket_update", "input": {"ticket_id": "WEB-1", "status": "In Progress", "comment": "Layak dikerjakan."}}]},
+    {"tool_calls": [{"name": "submit_handoff", "input": {"kind": "keputusan", "status": "done", "summary": "Layak; tiket ke In Progress", "outputs": ["komentar WEB-1"]}}]}
+  ],
+  "after": [{"approve": "pending", "by": "rois", "note": "ya"}, {"resume": true}],
+  "expect": {"complete": true, "pending_gates": 0, "stop_reasons": ["completed"],
+             "executed_tools": ["ticket_read", "ticket_update"], "handoffs": 2, "handoff_kinds": ["temuan", "keputusan"]}
+}

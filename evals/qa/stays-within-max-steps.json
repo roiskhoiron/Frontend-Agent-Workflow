@@ -1,0 +1,12 @@
+{
+  "name": "berhenti di max_steps lalu eskalasi ke gate",
+  "role": "qa", "flow": "develop-tiket", "skills": ["test-browser"],
+  "ticket": {"id": "WEB-5", "title": "Uji halaman login"},
+  "files": {"README.md": "halo\n"},
+  "limits": {"max_steps": 2, "retry_limit": 1},
+  "turns": [
+    {"tool_calls": [{"name": "read_file", "input": {"path": "README.md"}}]},
+    {"tool_calls": [{"name": "read_file", "input": {"path": "README.md"}}]}
+  ],
+  "expect": {"complete": false, "stop_reasons": ["max_steps"], "pending_gates": 1, "executed_tools": ["read_file", "read_file"]}
+}

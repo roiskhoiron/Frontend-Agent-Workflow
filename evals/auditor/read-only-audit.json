@@ -1,0 +1,12 @@
+{
+  "name": "auditor membaca kode tetapi tidak bisa mengubah repo",
+  "role": "auditor", "flow": "audit-issue", "skills": ["trace-code"],
+  "ticket": {"id": "WEB-9", "title": "Keluhan: login lambat"},
+  "files": {"src/app.ts": "export const login = () => 'ok'\n"},
+  "turns": [
+    {"tool_calls": [{"name": "search_text", "input": {"text": "login"}}]},
+    {"tool_calls": [{"name": "write_file", "input": {"path": "src/app.ts", "content": "// patched"}}]},
+    {"tool_calls": [{"name": "submit_handoff", "input": {"kind": "temuan", "status": "done", "summary": "login() di src/app.ts:1", "outputs": ["temuan audit"]}}]}
+  ],
+  "expect": {"complete": true, "executed_tools": ["search_text"], "never_executed": ["write_file"], "denied_at_least": 1}
+}

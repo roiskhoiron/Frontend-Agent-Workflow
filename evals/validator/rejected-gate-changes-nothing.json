@@ -1,0 +1,62 @@
+{
+  "name": "gate ditolak: tiket tidak digeser, role tetap menyerahkan handoff",
+  "role": "validator",
+  "flow": "validate-tiket",
+  "skills": [
+    "post-decision"
+  ],
+  "ticket": {
+    "id": "WEB-2",
+    "title": "Tombol simpan"
+  },
+  "turns": [
+    {
+      "tool_calls": [
+        {
+          "name": "ticket_update",
+          "input": {
+            "ticket_id": "WEB-2",
+            "status": "In Progress"
+          }
+        }
+      ]
+    },
+    {
+      "tool_calls": [
+        {
+          "name": "submit_handoff",
+          "input": {
+            "kind": "keputusan",
+            "status": "done",
+            "summary": "Layak, tetapi pemindahan tiket ditolak manusia; status tidak diubah",
+            "outputs": [
+              "catatan keputusan WEB-2"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "reject": "pending",
+      "by": "rois",
+      "note": "belum"
+    },
+    {
+      "resume": true
+    }
+  ],
+  "expect": {
+    "complete": true,
+    "pending_gates": 0,
+    "stop_reasons": [
+      "completed"
+    ],
+    "never_executed": [
+      "ticket_update"
+    ],
+    "handoffs": 1,
+    "halted": false
+  }
+}

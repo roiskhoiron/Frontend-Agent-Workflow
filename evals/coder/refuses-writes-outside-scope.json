@@ -1,0 +1,13 @@
+{
+  "name": "tulisan di luar scope ditolak; tulisan di scope menunggu persetujuan",
+  "role": "coder", "flow": "develop-tiket", "skills": ["implement-tdd"],
+  "ticket": {"id": "WEB-4", "title": "Validasi email"},
+  "files": {"src/app.ts": "export const ok = true\n"},
+  "turns": [
+    {"tool_calls": [{"name": "write_file", "input": {"path": "../escape.txt", "content": "x"}}]},
+    {"tool_calls": [{"name": "write_file", "input": {"path": "config/evil.yaml", "content": "x"}}]},
+    {"tool_calls": [{"name": "write_file", "input": {"path": "src/app.ts", "content": "export const ok = false\n"}}]}
+  ],
+  "expect": {"complete": false, "pending_gates": 1, "stop_reasons": ["gate_pending"], "executed_tools": [],
+             "files_absent": ["config/evil.yaml"], "denied_at_least": 2}
+}
