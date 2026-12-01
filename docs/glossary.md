@@ -36,6 +36,7 @@ mission brief; *runtime* = new, needed only by the runtime.
 | `ToolResult` | — | What the tool returned (possibly truncated, flagged as untrusted data) | runtime |
 | `TokenBudget` | — | Max tokens a run may spend | runtime |
 | `StopReason` | — | Why a run stopped: `completed`, `max_steps`, `token_budget`, `gate_pending`, `policy_denied`, `fatal_error` | mission |
+| `Briefing` | brief ("Brief: KODE, ringkasan tiket, ..." in the flows) | System prompt, task message, allowed tool names and handoff schema given to a run; stored in `RunStarted` so a run resumes from its log alone | spec |
 | `TokenUsage` | — | Input + output tokens of one model turn | runtime |
 | `PartialStep` | — | A model turn interrupted by a gate: tool calls answered so far + the pending call | runtime |
 | `RunStatus` | — | `running`, `awaiting_gate`, `completed`, `failed` | runtime |

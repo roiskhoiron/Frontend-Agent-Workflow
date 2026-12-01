@@ -21,7 +21,7 @@ from agent.execution.domain.events import (
     StepCompleted,
 )
 from agent.execution.domain.step import Step
-from agent.execution.domain.values import PartialStep, RunId, StopReason, TokenBudget
+from agent.execution.domain.values import Briefing, PartialStep, RunId, StopReason, TokenBudget
 from agent.shared.identifiers import RoleName, TicketId
 
 
@@ -54,6 +54,7 @@ class Run:
         self.max_steps = 0
         self.budget: TokenBudget | None = None
         self.dry_run = True
+        self.briefing: Briefing | None = None
         self.status = RunStatus.RUNNING
         self.stop_reason: StopReason | None = None
         self.failure_detail = ""
@@ -78,6 +79,7 @@ class Run:
         max_steps: int,
         token_limit: int,
         dry_run: bool,
+        briefing: Briefing,
         at: datetime,
     ) -> Run:
         if max_steps < 1:
@@ -98,6 +100,7 @@ class Run:
                 max_steps=max_steps,
                 token_limit=token_limit,
                 dry_run=dry_run,
+                briefing=briefing,
             )
         )
         return run
@@ -215,6 +218,7 @@ class Run:
                 self.id, self.ticket_id, self.role = event.run_id, event.ticket_id, event.role
                 self.flow, self.skill, self.step_index = event.flow, event.skill, event.step_index
                 self.max_steps, self.dry_run = event.max_steps, event.dry_run
+                self.briefing = event.briefing
                 self.budget = TokenBudget(event.token_limit)
             case StepCompleted():
                 assert self.budget is not None

@@ -139,3 +139,20 @@ class PartialStep:
         if result.call_id != self.pending_call.call_id:
             raise ValueError("result does not answer the pending call")
         return (*self.results, result)
+
+
+@dataclass(frozen=True, slots=True)
+class Briefing:
+    """Everything the model is told when a run starts. Stored in RunStarted so a run can resume
+    from its event log alone."""
+
+    system: str
+    task: str
+    tool_names: tuple[str, ...]
+    handoff_schema_json: str
+
+    def __post_init__(self) -> None:
+        if not self.system.strip() or not self.task.strip():
+            raise ValueError("a briefing needs a system prompt and a task")
+        if not isinstance(json.loads(self.handoff_schema_json), dict):
+            raise ValueError("handoff schema must be a JSON object")

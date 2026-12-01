@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent.execution.domain.step import Step
-from agent.execution.domain.values import PartialStep, RunId, StopReason, ToolCall
+from agent.execution.domain.values import Briefing, PartialStep, RunId, StopReason, ToolCall
 from agent.shared.events import DomainEvent
 from agent.shared.identifiers import RoleName, TicketId
 
@@ -21,6 +21,7 @@ class RunStarted(DomainEvent):
     max_steps: int
     token_limit: int
     dry_run: bool
+    briefing: Briefing
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -2,6 +2,7 @@ import pytest
 
 from agent.execution.domain.step import Step
 from agent.execution.domain.values import (
+    Briefing,
     PartialStep,
     RunId,
     StopReason,
@@ -78,3 +79,10 @@ def test_partial_step_answers_pending_call_in_order() -> None:
         partial.answer(ToolResult("a", "again"))
     with pytest.raises(ValueError):
         PartialStep("", calls, (ToolResult("a", ""), ToolResult("b", "")), TokenUsage(), at(0))
+
+
+def test_briefing_requires_text_and_object_schema() -> None:
+    with pytest.raises(ValueError):
+        Briefing(" ", "task", (), "{}")
+    with pytest.raises(ValueError):
+        Briefing("sys", "task", (), "[]")

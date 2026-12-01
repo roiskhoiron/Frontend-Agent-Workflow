@@ -13,6 +13,7 @@ from agent.execution.domain.events import (
 from agent.execution.domain.run import GateDecision, Run, RunInvariantViolated, RunStatus
 from agent.execution.domain.step import Step
 from agent.execution.domain.values import (
+    Briefing,
     PartialStep,
     RunId,
     StopReason,
@@ -22,6 +23,8 @@ from agent.execution.domain.values import (
 )
 from agent.shared.identifiers import RoleName, TicketId
 from tests.py.unit.conftest import at
+
+BRIEF = Briefing("sistem", "tugas", ("read_file",), '{"type": "object"}')
 
 
 def new_run(max_steps: int = 3, token_limit: int = 1000) -> Run:
@@ -35,6 +38,7 @@ def new_run(max_steps: int = 3, token_limit: int = 1000) -> Run:
         max_steps=max_steps,
         token_limit=token_limit,
         dry_run=True,
+        briefing=BRIEF,
         at=at(0),
     )
 
@@ -182,6 +186,7 @@ def test_replay_rebuilds_the_same_state() -> None:
     assert [s.index for s in copy.steps] == [1, 2]
     assert copy.handoff_json == '{"kind":"temuan"}'
     assert copy.gate_count == 1 and copy.pull_new_events() == []
+    assert copy.briefing == BRIEF
 
 
 def test_replay_of_a_paused_run_keeps_the_pending_gate() -> None:
