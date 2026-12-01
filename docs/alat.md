@@ -33,7 +33,7 @@
 | Figma (bila tersedia) | Membaca desain lama untuk project yang belum memakai prototipe workflow UI/UX |
 
 ## Pembersihan otomatis
-`bin/housekeeping.sh` jalan tiap jam (macOS: launchd `launchd/com.frontendworkflow.housekeeping.plist`; Linux: baris crontab yang dicetak `install.sh`). Hanya menyentuh folder di `~/.agent-workflow/build-roots.txt` (di bawah `$HOME`) dan `/tmp/qa`. Dilewati saat ada deploy/build/e2e berjalan.
+`bin/housekeeping.sh` jalan tiap jam (macOS: launchd `adapters/harness/launchd/com.frontendworkflow.housekeeping.plist`; Linux: baris crontab yang dicetak `install.sh`). Hanya menyentuh folder di `~/.agent-workflow/build-roots.txt` (di bawah `$HOME`) dan `/tmp/qa`. Dilewati saat ada deploy/build/e2e berjalan.
 
 | Yang dibersihkan | Harian (03:00) | Mingguan (Minggu 03:30) |
 |---|---|---|

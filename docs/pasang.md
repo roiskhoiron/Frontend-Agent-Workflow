@@ -1,4 +1,6 @@
-# Pasang
+# Pasang (memakai kit di dalam agen coding)
+
+> Ini cara memakai spec **di dalam agen coding** (Claude Code, Codex, ...). Untuk runtime mandiri (`agent` command, tanpa harness) lihat [runtime.md](runtime.md). Installer ada di `adapters/harness/install.sh`; `./install.sh` di root adalah penerus ke sana.
 
 Kit ini bisa dipakai di beberapa **agen coding**, untuk **semua project** (global) atau **satu project** saja.
 
@@ -42,7 +44,7 @@ Selalu dipasang, apa pun agennya:
 - Memory project: `~/.agent-workflow/projects/<owner>__<repo>.md` (diisi agen saat bertanya pertama kali).
 - Pembersihan berkala (macOS launchd; Linux: baris crontab dicetak installer).
 
-Pagar untuk agen selain Claude lewat `hooks/guard-adapter.sh <agen>`: payload hook agen itu diterjemahkan ke format guard yang sama, lalu penolakan dijawab dalam format agen itu.
+Pagar untuk agen selain Claude lewat `adapters/harness/hooks/guard-adapter.sh <agen>`: payload hook agen itu diterjemahkan ke format guard yang sama, lalu penolakan dijawab dalam format agen itu.
 
 ## 4. Scope project: apa yang masuk git
 - Symlink skill dan file hook yang baru dibuat berisi path lokal komputermu, jadi installer menambahkannya ke `.git/info/exclude` (tidak ikut commit, tidak mengubah `.gitignore`).
