@@ -69,6 +69,14 @@ class ModelError(Exception):
         self.transient = transient
 
 
+class ModelUnavailable(RuntimeError):
+    """The model cannot be used at all (missing API key, SDK not installed, host not allowed).
+
+    Not a failure of the role's work: the command stops, nothing is retried or escalated, and the run
+    stays resumable once the configuration is fixed.
+    """
+
+
 class ModelPort(Protocol):
     def complete(self, request: ModelRequest) -> ModelResponse: ...
 

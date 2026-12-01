@@ -18,6 +18,7 @@ from agent.execution.application.ports import (
     ModelError,
     ModelRequest,
     ModelResponse,
+    ModelUnavailable,
     TextBlock,
     ToolResultBlock,
     ToolUseBlock,
@@ -34,7 +35,7 @@ TRANSIENT_CLASSES = {
 }
 
 
-class NetworkNotAllowed(ValueError):
+class NetworkNotAllowed(ModelUnavailable):
     pass
 
 
@@ -104,11 +105,13 @@ class AnthropicModelAdapter:
     def _make_client(self) -> Any:
         key = os.environ.get(self.config.api_key_env)
         if not key:
-            raise ModelError(f"environment variable {self.config.api_key_env} is not set")
+            raise ModelUnavailable(f"environment variable {self.config.api_key_env} is not set")
         try:
             import anthropic
         except ImportError:
-            raise ModelError("the 'anthropic' package is not installed: pip install '.[anthropic]'") from None
+            raise ModelUnavailable(
+                "the 'anthropic' package is not installed: pip install '.[anthropic]'"
+            ) from None
         return anthropic.Anthropic(
             api_key=key, base_url=self.config.base_url, timeout=self.config.timeout_seconds, max_retries=0
         )

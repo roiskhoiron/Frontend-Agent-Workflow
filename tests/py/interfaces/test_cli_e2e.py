@@ -97,3 +97,17 @@ def test_errors_are_reported_with_exit_code_2(ws: Path, capsys: pytest.CaptureFi
     assert "WEB-404" in capsys.readouterr().err
     assert agent(ws, "approve", "nope.g1", "--by", "rois") == 2
     assert agent(ws, "logs", "unknown-run") == 1
+
+
+def test_missing_api_key_stops_the_command_and_the_run_stays_resumable(
+    ws: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    agent(ws, "ticket", "add", "WEB-1", "Login gagal")
+    assert agent(ws, "run", "validate-tiket", "WEB-1") == 2
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
+    agent(ws, "--json", "status", "validate-tiket.WEB-1")
+    status = json.loads(capsys.readouterr().out)
+    assert status["pending_gates"] == {}  # no retries, no escalation
+    assert agent(ws, "resume", "validate-tiket.WEB-1", script="validate-tiket.part1.json") == 0
+    assert "gate_pending" in capsys.readouterr().out  # same run continued once a model was available

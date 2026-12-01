@@ -6,7 +6,14 @@ from typing import Any
 import pytest
 
 from agent.execution.application.conversation import assistant_message, results_message
-from agent.execution.application.ports import Message, ModelError, ModelRequest, TextBlock, ToolSpec
+from agent.execution.application.ports import (
+    Message,
+    ModelError,
+    ModelRequest,
+    ModelUnavailable,
+    TextBlock,
+    ToolSpec,
+)
 from agent.execution.domain.values import ToolCall, ToolResult
 from agent.integration.infrastructure.anthropic_model import (
     AnthropicModelAdapter,
@@ -141,5 +148,5 @@ def test_host_must_be_allowed() -> None:
 
 def test_missing_api_key_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with pytest.raises(ModelError, match="ANTHROPIC_API_KEY is not set"):
+    with pytest.raises(ModelUnavailable, match="ANTHROPIC_API_KEY is not set"):
         AnthropicModelAdapter(CFG, allow_hosts=("api.anthropic.com",))
