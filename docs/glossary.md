@@ -20,10 +20,10 @@ mission brief; *runtime* = new, needed only by the runtime.
 | `FlowStep` | langkah (row in a flow's "Langkah" table) | One position in a flow: which `Skill` runs and which `Role` runs it | spec |
 | `Skill` | skill internal (`/read-ticket`, `/test-browser`, ...) | One task with a single procedure, defined in `skills/<name>/SKILL.md`. Skills never call other skills | spec |
 | `Handoff` | laporan, temuan, rencana, Acuan tiket, report.md | Artifact one role produces and the next role consumes: kind, inputs, outputs, status, next role | mission (covers several spec artifacts) |
-| `HandoffKind` | temuan (finding), rencana (plan), laporan uji (test report), laporan validasi, keputusan | Type of handoff | spec |
-| `ValidationDecision` | Layak / Layak dengan catatan / Tidak layak | Outcome of `/validate-tiket` | spec |
-| `TestOutcome` | Lulus / Gagal / Tertahan | Outcome of one test case; `BLOCKED` (Tertahan) always carries a reason | spec |
-| `DispatchMode` | `--solo` / `--tim` | Who runs the roles. Runtime 1.0 runs roles one after another (solo semantics) | spec |
+| `HandoffStatus` | selesai / tidak berlaku / Tertahan / gagal | `done`, `skipped`, `blocked`, `failed`; only `done` and `skipped` advance the flow | spec |
+| `TicketStatus` values | Todo, In Progress, Ready To Review, Done | see `TicketStatus` above | spec |
+| `WorkflowInvariantViolated` | — | Raised when a command would break an Epic/Ticket invariant | runtime |
+| `InvalidHandoff` | — | Raised when a handoff does not follow the handoff schema | runtime |
 
 ## execution (supporting)
 
@@ -36,6 +36,11 @@ mission brief; *runtime* = new, needed only by the runtime.
 | `ToolResult` | — | What the tool returned (possibly truncated, flagged as untrusted data) | runtime |
 | `TokenBudget` | — | Max tokens a run may spend | runtime |
 | `StopReason` | — | Why a run stopped: `completed`, `max_steps`, `token_budget`, `gate_pending`, `policy_denied`, `fatal_error` | mission |
+| `TokenUsage` | — | Input + output tokens of one model turn | runtime |
+| `PartialStep` | — | A model turn interrupted by a gate: tool calls answered so far + the pending call | runtime |
+| `RunStatus` | — | `running`, `awaiting_gate`, `completed`, `failed` | runtime |
+| `GateDecision` | jawaban "ya" / tolak | How the run's pending gate was decided: `approved` or `rejected` | spec |
+| `RunInvariantViolated` | — | Raised when a command would break a Run invariant | runtime |
 
 ## governance (supporting)
 
@@ -46,6 +51,23 @@ mission brief; *runtime* = new, needed only by the runtime.
 | `Gate` | berhenti dan tanya, gerbang validasi, izin | A point where a human must decide before work continues | spec |
 | `GateKind` | e.g. deploy production, merge PR, unknown ticket platform, write outside scope | Why the gate exists | spec |
 | `Approval` | jawaban "ya" / Tolak | A human decision on a gate: approved or rejected, by whom, when | spec |
+| `GateStatus` | — | `pending`, `approved`, `rejected` | runtime |
+| `GateAlreadyDecided` | — | Raised when a decided gate is decided again | runtime |
+| `ToolRequest` | — | What a tool call would do in workspace terms (tool, effect, paths, command), described by the tool adapter for the policy | runtime |
+| `ToolEffect` | — | `read`, `write`, `command`, `ticket_read`, `ticket_write`, `handoff` | runtime |
+| `Decision`, `Verdict` | diblokir / boleh / berhenti dan tanya | Result of a policy check: `allow`, `deny`, `needs_approval` + reason | spec |
+
+## Spec vocabulary not modeled as code in 1.0
+Layak / Layak dengan catatan / Tidak layak (validation decision), Lulus / Gagal / Tertahan (test
+outcome), `--solo` / `--tim` (dispatch mode), Matriks env, Acuan tiket. They appear in the specs and in
+the handoff text the roles write; the runtime does not branch on them (see `known-gaps.md`).
+
+## Shared kernel
+| Code name | Meaning |
+|---|---|
+| `DomainEvent` | Base of every domain event; carries `at` (time passed in by the caller) |
+| `InvalidIdentifier` | Raised for a malformed `TicketId` or `RoleName` |
+| `RoleName` | Name of a role (`agents/<name>.md`) |
 
 ## Domain events
 
