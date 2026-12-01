@@ -110,3 +110,37 @@ def test_attempts_counting_and_reset() -> None:
     assert ticket.record_failed_attempt() == 1 and ticket.record_failed_attempt() == 2
     ticket.reset_attempts()
     assert ticket.attempts == {}
+
+
+def test_run_lifecycle_on_ticket() -> None:
+    epic = Epic("e1", "validate-tiket")
+    ticket = epic.add_ticket(WEB1)
+    ticket.start_run("r1")
+    assert (ticket.run_count, epic.ticket_with_run("r1")) == (1, ticket)
+    with pytest.raises(WorkflowInvariantViolated):
+        ticket.start_run("r2")
+    ticket.end_run()
+    ticket.start_run("r2")
+    assert ticket.run_count == 2
+
+
+def test_gate_reason_is_kept_while_open_and_found_by_id() -> None:
+    epic = Epic("e1", "validate-tiket")
+    ticket = epic.add_ticket(WEB1)
+    ticket.open_gate("g1", "deploy production")
+    assert ticket.gate_reasons == {"g1": "deploy production"} and epic.ticket_with_gate("g1") is ticket
+    ticket.close_gate("g1")
+    assert ticket.gate_reasons == {} and epic.ticket_with_gate("g1") is None
+
+
+def test_halted_ticket_is_skipped_and_cannot_start_runs() -> None:
+    epic = Epic("e1", "validate-tiket")
+    ticket = epic.add_ticket(WEB1)
+    ticket.open_gate("esc1")
+    with pytest.raises(WorkflowInvariantViolated):
+        ticket.halt("ditolak")
+    ticket.close_gate("esc1")
+    ticket.halt("ditolak")
+    assert epic.next_ticket(2) is None
+    with pytest.raises(WorkflowInvariantViolated):
+        ticket.start_run("r9")

@@ -30,7 +30,11 @@ class Ticket:
     step_index: int = 0
     handoffs: list[Handoff] = field(default_factory=list)
     pending_gates: set[str] = field(default_factory=set)
+    gate_reasons: dict[str, str] = field(default_factory=dict)
     attempts: dict[int, int] = field(default_factory=dict)
+    run_count: int = 0
+    active_run: str | None = None
+    halted: str | None = None  # reason a human stopped this ticket (escalation rejected)
 
     @property
     def has_pending_gate(self) -> bool:
@@ -58,15 +62,33 @@ class Ticket:
     def reset_attempts(self) -> None:
         self.attempts.pop(self.step_index, None)
 
-    def open_gate(self, gate_id: str) -> None:
+    def open_gate(self, gate_id: str, reason: str = "") -> None:
         if gate_id in self.pending_gates:
             raise WorkflowInvariantViolated(f"gate {gate_id} is already open")
         self.pending_gates.add(gate_id)
+        self.gate_reasons[gate_id] = reason
 
     def close_gate(self, gate_id: str) -> None:
         if gate_id not in self.pending_gates:
             raise WorkflowInvariantViolated(f"gate {gate_id} is not open on {self.id}")
         self.pending_gates.discard(gate_id)
+        self.gate_reasons.pop(gate_id, None)
+
+    def start_run(self, run_id: str) -> None:
+        if self.active_run is not None:
+            raise WorkflowInvariantViolated(f"{self.id} already has an active run {self.active_run}")
+        if self.halted:
+            raise WorkflowInvariantViolated(f"{self.id} is halted: {self.halted}")
+        self.run_count += 1
+        self.active_run = run_id
+
+    def end_run(self) -> None:
+        self.active_run = None
+
+    def halt(self, reason: str) -> None:
+        if self.has_pending_gate:
+            raise WorkflowInvariantViolated("close the pending gates before halting a ticket")
+        self.halted = reason
 
     def move_to(self, status: TicketStatus) -> None:
         if status is TicketStatus.DONE and self.has_pending_gate:
@@ -81,6 +103,7 @@ class Ticket:
 class Epic:
     epic_id: str
     flow: str
+    dry_run: bool = True
     tickets: dict[TicketId, Ticket] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -106,12 +129,18 @@ class Epic:
     def next_ticket(self, flow_length: int) -> Ticket | None:
         """First ticket that can make progress: not finished and not waiting for a gate."""
         for ticket in self.tickets.values():
-            if not ticket.finished(flow_length) and not ticket.has_pending_gate:
+            if not ticket.finished(flow_length) and not ticket.has_pending_gate and not ticket.halted:
                 return ticket
         return None
 
     def is_complete(self, flow_length: int) -> bool:
         return all(t.finished(flow_length) for t in self.tickets.values())
+
+    def ticket_with_gate(self, gate_id: str) -> Ticket | None:
+        return next((t for t in self.tickets.values() if gate_id in t.pending_gates), None)
+
+    def ticket_with_run(self, run_id: str) -> Ticket | None:
+        return next((t for t in self.tickets.values() if t.active_run == run_id), None)
 
     def blocked_tickets(self) -> list[Ticket]:
         return [t for t in self.tickets.values() if t.has_pending_gate]
