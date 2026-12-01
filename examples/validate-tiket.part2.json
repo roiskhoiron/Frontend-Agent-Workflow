@@ -1,0 +1,19 @@
+{
+  "turns": [
+    {
+      "tool_calls": [
+        {
+          "name": "submit_handoff",
+          "input": {
+            "kind": "keputusan",
+            "status": "done",
+            "summary": "Layak; tiket digeser ke In Progress setelah disetujui",
+            "outputs": [
+              "komentar WEB-1"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
