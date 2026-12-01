@@ -10,8 +10,8 @@ Progress log (updated at the end of every phase, so work can resume from here):
 | 0 Audit, language, plan | done (approved 2026-12-01 with the proposed defaults) | this document, `glossary.md`, `context-map.md` |
 | 1 Domain model | done | Run (event-sourced), Step, value objects; PermissionPolicy, Gate, Approval; Epic, Ticket, Role, SkillFlow, Skill, Handoff; 89 unit + architecture tests |
 | 2 Application layer | done | ports; agent loop (`execution/application/loop.py`); ExecutionService; WorkflowService (RunEpic, RunTicket, ResumeRun, ApproveGate, RejectGate, ValidateConfig); 125 tests total |
-| 3 Infrastructure | not started | |
-| 4 Interface, observability, evals | not started | |
+| 3 Infrastructure | done | spec catalog + `config/runtime.yaml`; file event log; epic store; local ticket/docs; tools; Anthropic adapter |
+| 4 Interface, observability, evals | done | `agent` CLI; JSON-lines logs + summary; 9 evals; CI workflow; 182 Python tests |
 | 5 Docs, release | not started | |
 
 ## 1. Repository map and classification
