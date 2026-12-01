@@ -201,7 +201,7 @@ check 2 'git push upstream --delete v2.3.23'
 check 2 'git push upstream :refs/tags/v2.3.23'
 check 2 'git push --tags upstream v2.3.23'
 check 2 'git push --follow-tags upstream v2.3.23'
-git -C "$W" commit -q --allow-empty -m init && git -C "$W" branch v9.9.9
+git -C "$W" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init && git -C "$W" branch v9.9.9
 check 2 'git push upstream v9.9.9'   # a branch named like a version is still a branch
 
 # other tools / malformed input pass through
