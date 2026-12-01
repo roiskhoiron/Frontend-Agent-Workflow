@@ -12,7 +12,21 @@ Progress log (updated at the end of every phase, so work can resume from here):
 | 2 Application layer | done | ports; agent loop (`execution/application/loop.py`); ExecutionService; WorkflowService (RunEpic, RunTicket, ResumeRun, ApproveGate, RejectGate, ValidateConfig); 125 tests total |
 | 3 Infrastructure | done | spec catalog + `config/runtime.yaml`; file event log; epic store; local ticket/docs; tools; Anthropic adapter |
 | 4 Interface, observability, evals | done | `agent` CLI; JSON-lines logs + summary; 9 evals; CI workflow; 182 Python tests |
-| 5 Docs, release | not started | |
+| 5 Docs, release | done | `runtime.md`, `known-gaps.md`, harness files → `adapters/harness/` (stubs at old paths), README, CHANGELOG |
+
+## Acceptance criteria (checked 2026-12-01, all commands run locally)
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | `agent validate-config` passes on the existing specs | pass | `config valid: 15 roles, 34 skills, 5 flows, 15 policies` |
+| 2 | ruff, mypy, import-linter, unit tests, evals pass locally | pass | ruff clean; mypy strict 0 issues (53 files); 5 contracts kept; 184 pytest passed; 9/9 evals |
+| 3 | Domain tests run with no network, no filesystem, no model mocks | pass | `tests/py/unit` imports only domain + datetime + pytest; 75 passed under an audit hook that fails on file/socket/process access (0 events) |
+| 4 | Full flow end to end in dry-run with the fake model, gate pause, approval, resume | pass | `tests/py/interfaces/test_cli_e2e.py` (all 9 steps of `validate-tiket`), also run by hand from a fresh clone |
+| 5 | No import of / call to Claude Code or an agent framework in `src/` | pass | `tests/py/architecture/test_no_harness.py` |
+| 6 | Provider SDK types only in integration/infrastructure | pass | import-linter contract + AST test; `anthropic` imported only in `anthropic_model.py` |
+| 7 | Swapping the provider = config change + one adapter | pass | `PROVIDERS` map in `interfaces/cli/bootstrap.py`; see `runtime.md` → Extend it |
+| 8 | No secrets, logs or state files tracked | pass | `.gitignore` covers `.agent/`, `.env*`, `*.log`; `git ls-files` has none |
+| 9 | Glossary terms match the names in code | pass | `tests/py/architecture/test_domain_rules.py` (both directions for the domain, every glossary name exists in `src/`) |
+| 10 | `docs/known-gaps.md` is honest and complete | pass (self-assessed) | review it; reviewers are welcome to add gaps |
 
 ## 1. Repository map and classification
 
@@ -101,7 +115,7 @@ evals/                               # per role, fake ModelPort
 
 ## 7. Open questions (need your answer before Phase 1)
 1. **Epic ↔ spec term.** Specs have no "Epic" aggregate; the closest is a `--batch` of tickets. OK to define `Epic` = a batch of tickets run under one flow (glossary as written)?
-2. **`adapters/claude-code/`.** The harness files (`install.sh`, `hooks/*`, `templates/agent-instructions.md`, `bin/audit-mode.sh`, `launchd/`) now serve seven harnesses, not only Claude Code, and installed machines point at their current paths (`~/.agent-workflow/frontend-kit/hooks/...`). Moving them breaks existing installs. Proposal: move them to `adapters/harness/` and leave thin forwarding stubs at the old paths for one release — or keep them in place and only mark them optional. Which do you prefer?
+2. **`adapters/claude-code/`.** *(Decided: moved to `adapters/harness/` with forwarding stubs, because they serve seven harnesses.)* The harness files (`install.sh`, `hooks/*`, `templates/agent-instructions.md`, `bin/audit-mode.sh`, `launchd/`) now serve seven harnesses, not only Claude Code, and installed machines point at their current paths (`~/.agent-workflow/frontend-kit/hooks/...`). Moving them breaks existing installs. Proposal: move them to `adapters/harness/` and leave thin forwarding stubs at the old paths for one release — or keep them in place and only mark them optional. Which do you prefer?
 3. **Role per flow step.** Only `develop-tiket` has a "Siapa" column. Proposal: the main role per flow from the table above, stored in `config/runtime.yaml` (`validate-tiket` → validator, `rilis-tiket`/`branch-manager` → release with qa for regression/smoke, `audit-issue` → auditor with analis for compare-attachments).
 4. **Language of runtime output** (CLI messages, logs): English (matches the mission) or Indonesian (matches the specs and README)? Proposal: English for code/logs, Indonesian for anything the runtime writes to tickets/docs (already dictated by `report-format.md`).
 5. **Default model id** in `config/runtime.yaml`: proposal `claude-opus-5-5` with provider `anthropic`; any other?
