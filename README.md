@@ -11,35 +11,72 @@ flowchart LR
   E -->|/branch-manager| F[Rilis + tag + production]
 ```
 
-Kamu cukup mengetik satu perintah. Agen membaca tiket, menulis kode beserta tesnya, menguji di browser (laptop, tablet, HP) dan membandingkannya dengan **prototipe dari workflow UI/UX** state demi state, membuat halaman pratinjau, membuka PR, lalu menulis komentar di tiket. Keputusan penting (deploy ke production, merge, tiket ke Done) **tetap di tanganmu**.
+Kamu cukup mengetik satu perintah. Agen membaca tiket, menulis kode beserta tesnya, menguji di browser dan membandingkannya dengan **prototipe dari workflow UI/UX**, membuat halaman pratinjau, membuka PR, lalu menulis komentar di tiket. Keputusan penting (deploy ke production, merge, tiket ke Done) **tetap di tanganmu**.
 
-Bisa dipakai di **Claude Code, OpenAI Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode**, atau agen coding lain yang membaca `AGENTS.md`; untuk semua project atau satu project saja.
+Semua aturan kerjanya ditulis sebagai **spec** (Markdown): 15 peran di `agents/`, 5 alur dan 34 skill di `skills/`. Spec yang sama bisa dijalankan dengan dua cara:
 
-Kit ini kembaran [kit Mobile](https://github.com/roiskhoiron/mobiledev-agent-workflow). Bedanya: device diganti browser, build aplikasi diganti deploy, Maestro diganti Playwright.
+| Cara | Untuk siapa | Butuh |
+| --- | --- | --- |
+| **A. Runtime mandiri** (`agent`, baru di agentic-1.0) | Menjalankan workflow tanpa agen coding apa pun; cocok untuk otomasi | Python 3.11+, API key model |
+| **B. Di dalam agen coding** | Kamu sudah memakai Claude Code, Codex, Gemini CLI, Copilot, Cursor, atau OpenCode | Agen coding itu + `adapters/harness/install.sh` |
+
+> **Ketergantungan:** model bisa diganti, harness milik sendiri. Runtime menjangkau model hanya lewat satu port (`ModelPort`); mengganti provider cukup dengan satu adapter dan satu baris config. Loop agen, izin, gate, dan penyimpanan ditulis di repo ini, tanpa framework agen dan tanpa Claude Code.
 
 ---
 
-## 1. Pasang (sekali per komputer)
+## A. Runtime mandiri (mulai cepat)
 
-**Butuh:** satu agen coding (lihat tabel di bawah), `git`, `jq`, `python3` + Pillow, Node.js + Playwright, `gh` (GitHub) atau `glab` (GitLab) yang sudah login. Orca disarankan untuk kerja paralel.
+```bash
+git clone https://github.com/roiskhoiron/Frontend-Agent-Workflow.git
+cd Frontend-Agent-Workflow
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev,anthropic]"
+agent validate-config            # cek spec + config/runtime.yaml
+```
 
-**Platform tiket bebas:** Jira, GitHub (Issues/Projects), GitLab (Issue Board), Linear, atau lainnya. Tidak ada pilihan bawaan; agen menanyakannya di awal (lihat langkah 2). Pakai Jira atau Linear → sambungkan juga connector-nya di agen coding-mu.
+Coba alur lengkap tanpa API key, dengan **model palsu ber-skrip** (contoh di `examples/`):
+
+```bash
+P=~/kode/toko-web                                   # project yang dikerjakan
+agent --workspace $P ticket add WEB-1 "Login gagal di Safari"
+agent --workspace $P --model-script examples/validate-tiket.part1.json run validate-tiket WEB-1
+agent --workspace $P status                         # ada GATE yang menunggu keputusanmu
+agent --workspace $P approve <gate-id> --by namamu
+agent --workspace $P --model-script examples/validate-tiket.part2.json resume validate-tiket.WEB-1
+agent --workspace $P logs WEB-1.validate-tiket.s8.r9   # log JSON per langkah + biaya
+```
+
+Dengan model sungguhan: `export ANTHROPIC_API_KEY=...` (hanya lewat environment, tidak pernah di file), lalu jalankan `agent --workspace $P run validate-tiket WEB-1` tanpa `--model-script`.
+
+**Aman secara default:**
+- **Dry-run:** tidak ada yang ditulis sampai kamu menambah `--no-dry-run`.
+- **Tolak kecuali diizinkan:** tiap role hanya boleh memakai tool dan folder yang tercantum di `config/runtime.yaml`.
+- **Gate:** perubahan penting (mis. menggeser tiket) berhenti sampai kamu `approve` atau `reject`.
+- **Data tidak tepercaya:** isi tiket dan output tool tidak pernah dianggap instruksi.
+
+| Perintah | Gunanya |
+| --- | --- |
+| `agent validate-config` | Periksa semua spec dan config |
+| `agent run <alur> <KODE...>` | Jalankan alur untuk satu atau beberapa tiket (epic) |
+| `agent resume <epic\|run>` | Lanjutkan setelah gate diputuskan atau setelah proses mati |
+| `agent approve` / `reject <gate>` | Keputusanmu di gate |
+| `agent status` / `logs <run>` | Posisi epic, gate yang menunggu, log per langkah |
+| `agent eval` | Uji perilaku tiap role dengan model palsu |
+
+Penjelasan lengkap (arsitektur, model izin, alur gate, cara menambah role/tool/provider): **[docs/runtime.md](docs/runtime.md)**. Yang belum bisa dilakukan: **[docs/known-gaps.md](docs/known-gaps.md)**.
+
+---
+
+## B. Di dalam agen coding
 
 ```bash
 pip install pillow
 npm i -g playwright && npx playwright install chromium
-git clone https://github.com/roiskhoiron/Frontend-Agent-Workflow.git
-cd Frontend-Agent-Workflow
-./install.sh             # pilih agen coding + global/project
+./install.sh             # = adapters/harness/install.sh: pilih agen coding + global/project
 bash tests/run.sh        # harus muncul: ALL PASS
 ```
 
-Installer menanyakan dua hal: **agen coding mana** (boleh lebih dari satu) dan **global** (semua project) atau **project** (satu folder). Bisa juga langsung:
-
-```bash
-./install.sh --agent codex --scope global
-./install.sh --agent claude,gemini --scope project --project ~/kode/toko-web
-```
+Installer menanyakan **agen coding mana** (boleh lebih dari satu) dan **global** (semua project) atau **project** (satu folder). Bisa juga langsung: `./install.sh --agent codex --scope global`.
 
 | Agen coding | Skill | Pagar keamanan otomatis |
 | --- | --- | --- |
@@ -48,71 +85,50 @@ Installer menanyakan dua hal: **agen coding mana** (boleh lebih dari satu) dan *
 | Cursor | ✓ | ✓ shell saja |
 | OpenCode, agen lain (`generic`) | ✓ | — (aturan saja) |
 
-Mode tim (beberapa agen sekaligus) paling lengkap di Claude Code; di agen lain memakai subagent bawaannya, atau otomatis jalan solo.
-
-`install.sh` aman dijalankan ulang. Kalau kit Mobile sudah terpasang, installer berhenti dan menyebut perintah yang bentrok; pakai `./install.sh --force` bila ingin beralih ke kit frontend. Detail: [docs/pasang.md](docs/pasang.md).
-
-## 2. Siapkan project (sekali per project)
-
-1. Salin template akun uji ke root project, **masukkan ke `.gitignore` dulu**, lalu isi:
-   ```bash
-   echo ".env.agent.local" >> .gitignore
-   cp ~/path/Frontend-Agent-Workflow/templates/env.agent.local .env.agent.local
-   ```
-2. Jalankan perintah pertamamu. Pertanyaan pertama agen: **"Tiket project ini dikelola di mana?"** Jawab Jira, GitHub, GitLab, Linear, atau lainnya. Belum punya papan tiket atau bingung? Agen menyarankan **GitHub Projects** (repo di GitHub) atau **GitLab Issue Board** (repo di GitLab) dan memberi langkah membuatnya.
-
-   Setelah itu agen **bertanya sekali** lalu mengingatnya: kolom/status papan yang dipakai, repo desain (prototipe workflow UI/UX + alamat GitHub Pages-nya), branch utama, hosting, server API, ukuran layar yang wajib diuji, dan tempat menyimpan laporan. Jawab saja; agen selalu memberi satu saran.
-3. Claude Code + kerja tim: buka dengan `claude --teammate-mode auto`.
-
-## 3. Pakai
+Siapkan project sekali:
+1. Akun uji: `echo ".env.agent.local" >> .gitignore`, lalu salin `templates/env.agent.local` ke root project sebagai `.env.agent.local` dan isi.
+2. Jalankan perintah pertama. Agen bertanya **"Tiket project ini dikelola di mana?"** (Jira, GitHub, GitLab, Linear, atau lainnya; bingung → agen menyarankan GitHub Projects atau GitLab Issue Board), lalu repo desain, branch, hosting, server API, dan ukuran layar. Jawabannya disimpan.
 
 | Perintah | Kapan dipakai | Hasil |
 | --- | --- | --- |
-| `/validate-tiket KODE` | Tiket baru di Todo: layak dikerjakan? | Laporan + screenshot bertanda, komentar di tiket, tiket ke In Progress bila layak |
+| `/validate-tiket KODE` | Tiket baru di Todo: layak dikerjakan? | Laporan + screenshot bertanda, komentar, tiket ke In Progress bila layak |
 | `/develop-tiket KODE` | Tiket In Progress: kerjakan | Kode + tes, laporan uji, link pratinjau, PR, tiket ke Ready To Review |
 | `/rilis-tiket KODE` | Ada feedback QA di tiket | Tiket kembali ke Todo, deploy ke staging, atau PR tiket di-merge (dengan izinmu) |
 | `/branch-manager --rilis KODE` | Mau rilis satu versi | Dokumen rilis, PR rilis, tag `vX.Y.Z`, deploy production (dengan izinmu) |
 | `/audit-issue "keluhan"` | Ada keluhan tapi belum jadi tiket | Laporan penelusuran + saran tiket, tanpa mengubah apa pun |
 
-```text
-/validate-tiket WEB-1234
-/develop-tiket WEB-1234
-/develop-tiket WEB-1234 WEB-1240 --tim
-/audit-issue "tombol bayar tidak muncul di Safari iPhone"
-```
+Flag: `--solo` / `--tim`, `--batch` / `--separate`, `--uat` (lengkapnya di [docs/alur-kerja.md](docs/alur-kerja.md)). Detail pemasangan: [docs/pasang.md](docs/pasang.md).
 
-**Flag yang sering dipakai** (lengkapnya di [docs/alur-kerja.md](docs/alur-kerja.md)):
+**Di kedua cara, agen pasti berhenti dan bertanya** sebelum deploy ke production, merge PR, memulai hotfix, atau bila akun uji tidak ada. Agen **tidak pernah** memindah tiket ke Done atau menutup issue.
 
-| Flag | Arti |
-| --- | --- |
-| `--solo` / `--tim` | Satu agen, atau dibagi ke tim agen. Tanpa flag, agen memilih sendiri |
-| `--batch` (default) / `--separate` | Beberapa tiket diuji bersama sekali, atau tiap tiket jalan sendiri |
-| `--uat` | Setelah lulus uji, kamu mencoba sendiri halaman pratinjaunya |
+---
 
-**Agen pasti berhenti dan bertanya sebelum:** deploy ke production, merge PR, memulai hotfix, atau bila akun uji tidak ada. Agen **tidak pernah** memindah tiket ke Done atau menutup issue.
-
-## 4. Istilah singkat
+## Istilah singkat
 
 | Istilah | Artinya |
 | --- | --- |
-| **KODE** | Nomor tiket, mis. `WEB-123` (Jira) atau `#123` dari GitHub/GitLab (agen menulisnya `WEB-123`) |
-| **Prototipe** | Acuan desain dari workflow UI/UX: tiap state layar punya alamat sendiri (mis. `.../prototypes/WEB-123/login.html?state=gagal`). Kodenya tidak disalin ke produk; yang dipakai langsung hanya **token** (warna, ukuran) |
-| **AC / TC** | Syarat selesai di tiket / langkah uji. Hasil uji: Lulus, Gagal, atau Tertahan (dengan alasan) |
-| **Halaman pratinjau** | Salinan situs dari perubahan tiket, bisa dibuka siapa saja untuk dicoba |
-| **Worktree tiket** | Folder kerja khusus satu tiket (`<repo>-<nomor>`), supaya beberapa tiket bisa dikerjakan bersamaan |
-| **Guard** | Pagar otomatis yang menolak perintah berbahaya, mis. push ke repo utama |
-| **origin / upstream** | Fork kita (agen boleh push) / repo utama (hanya lewat PR) |
+| **KODE** | Nomor tiket, mis. `WEB-123` (atau `#123` dari GitHub/GitLab, ditulis agen sebagai `WEB-123`) |
 | **Skill flow / skill internal** | Lima perintah di atas / langkah-langkah kecil yang dijalankan perintah itu (mis. `/test-browser`) |
+| **Epic** | Beberapa tiket yang dijalankan bersama dalam satu alur (`--batch`) |
+| **Run** | Satu role mengerjakan satu langkah alur untuk satu tiket; semua kejadiannya tercatat di event log |
+| **Gate** | Titik berhenti sampai manusia memutuskan (`approve` / `reject`) |
+| **Handoff** | Hasil kerja satu role yang diserahkan ke role berikutnya |
+| **Dry-run** | Mode simulasi: tidak ada yang ditulis atau diubah |
+| **Prototipe** | Acuan desain dari workflow UI/UX; tiap state layar punya alamat sendiri. Kodenya tidak disalin; yang dipakai hanya **token** |
+| **AC / TC** | Syarat selesai di tiket / langkah uji. Hasil: Lulus, Gagal, atau Tertahan |
+| **Guard** | Pagar otomatis di agen coding (cara B); di runtime perannya diambil kebijakan izin per role |
 
-## 5. Kalau ada masalah
+Daftar lengkap istilah dan padanannya di kode: [docs/glossary.md](docs/glossary.md).
+
+## Kalau ada masalah
 
 | Muncul pesan | Lakukan |
 | --- | --- |
-| `DIBLOKIR oleh guard: ...` | Wajar, itu pagar bekerja. Baca pesannya; biasanya menyebut cara yang benar |
-| `Jalankan dari workspace domain` | Buka workspace kerja di Orca (bukan root project), ulangi perintah |
-| `belum punya daftar status` | Pilih kolom/status papan yang ditunjukkan agen untuk Todo, In Progress, Ready To Review |
-| `Teammate mode mati` (Claude Code) | Buka ulang dengan `claude --teammate-mode auto` |
-| Pagar tidak jalan di Codex/Gemini (scope project) | Trust project di agen itu dulu; hook project baru aktif setelah dipercaya |
+| `config tidak valid: ...` | Pesannya menyebut berkas dan bagian yang salah; perbaiki lalu `agent validate-config` lagi |
+| `environment variable ANTHROPIC_API_KEY is not set` | Set API key di environment, atau coba dulu dengan `--model-script` |
+| Run berhenti `gate_pending` | Normal: `agent status`, lalu `agent approve <gate> --by namamu` dan `agent resume <epic>` |
+| `DIBLOKIR oleh guard: ...` / `DITOLAK oleh kebijakan` | Pagar bekerja. Baca alasannya; ubah izin role di `config/runtime.yaml` hanya bila memang disengaja |
+| `belum punya daftar status` (cara B) | Pilih kolom/status papan yang ditunjukkan agen untuk Todo, In Progress, Ready To Review |
 
 Lainnya: [docs/masalah-umum.md](docs/masalah-umum.md).
 
@@ -120,24 +136,30 @@ Lainnya: [docs/masalah-umum.md](docs/masalah-umum.md).
 
 | Halaman | Isi |
 | --- | --- |
-| [Alur kerja + skill set](docs/alur-kerja.md) | Langkah tiap perintah, semua flag, masukan desain (prototipe), 34 skill internal |
+| [Runtime](docs/runtime.md) | Arsitektur DDD, cara menjalankan, model izin, alur gate, menambah role/tool/provider |
+| [Known gaps](docs/known-gaps.md) | Yang belum dikerjakan agentic-1.0 dan alasannya |
+| [Glosarium](docs/glossary.md) · [Peta konteks](docs/context-map.md) | Istilah spec ↔ nama di kode; hubungan antar bounded context |
+| [Rencana migrasi](docs/agentic-migration-plan.md) | Audit spec, urutan pengerjaan, keputusan, progres |
+| [Alur kerja + skill set](docs/alur-kerja.md) | Langkah tiap perintah, semua flag, masukan desain, 34 skill internal |
 | [Tim agen](docs/tim-agen.md) | Peran, nama, dan model tiap agen |
 | [Pagar keamanan](docs/pagar-keamanan.md) | Yang diblokir guard dan kapan agen bertanya |
 | [Alat + MCP](docs/alat.md) | Skrip `bin/`, alat uji/deploy, pembersihan otomatis |
-| [Pasang](docs/pasang.md) | Pilihan agen coding + scope, apa yang dipasang per agen, bentrok dengan kit Mobile |
+| [Pasang di agen coding](docs/pasang.md) | Pilihan agen + scope, apa yang dipasang per agen |
 | [Masalah umum](docs/masalah-umum.md) | Gejala dan solusinya |
 | [Rancangan dan keputusan](docs/design-summary.md) | Beda dengan Mobile, keputusan desain, pertanyaan terbuka |
+| [CHANGELOG](CHANGELOG.md) | Riwayat rilis |
 
 ## Isi repo
 
 | Folder | Isi |
 | --- | --- |
-| `skills/` | 5 skill flow, 34 skill internal, aturan bersama di `skills/_shared/` |
-| `agents/` | 15 peran agen |
-| `hooks/` | Pagar keamanan `guard-frontend.sh` + `guard-adapter.sh` (penerjemah hook agen lain) |
-| `bin/` | Skrip pembantu (kunci port/akun, screenshot bertanda, tracing rilis, pembersihan) |
-| `templates/` | Template akun uji dan blok instruksi agen (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) |
-| `tests/` | Tes kit: `bash tests/run.sh` |
+| `agents/`, `skills/` | **Spec**: 15 peran, 5 skill flow, 34 skill internal, aturan bersama di `skills/_shared/` |
+| `config/runtime.yaml` | Yang ditambahkan runtime ke spec: model, batas, izin per role, role per langkah alur |
+| `src/agent/` | Runtime: `workflow`, `execution`, `governance`, `integration`, `interfaces/cli` |
+| `evals/`, `examples/` | Skenario eval per role dan skrip model palsu untuk mencoba alur |
+| `adapters/harness/` | Opsional, untuk cara B: installer, guard, adapter hook agen coding |
+| `bin/`, `templates/` | Skrip pembantu (screenshot bertanda, tracing rilis, dll.) dan template akun uji |
+| `tests/py/`, `tests/*.sh` | Tes runtime (pytest) dan tes kit harness (`bash tests/run.sh`) |
 | `docs/` | Panduan lengkap |
 
-**Untuk kontributor:** setiap perubahan perintah, skrip, atau aturan wajib memperbarui README atau `docs/` di commit yang sama. `tests/readme_test.sh` gagal bila ada perintah atau skrip yang belum disebut.
+**Untuk kontributor:** commit kecil dengan Conventional Commits. Sebelum commit: `ruff check src tests/py && mypy && lint-imports && pytest && agent eval && bash tests/run.sh`. Setiap perubahan perintah, skrip, atau aturan wajib memperbarui README atau `docs/` di commit yang sama (`tests/readme_test.sh` memeriksanya).
