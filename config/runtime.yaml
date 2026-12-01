@@ -1,0 +1,141 @@
+# Runtime configuration for the agentic runtime (agentic-1.0).
+#
+# The specs (agents/, skills/) stay the source of truth for roles, skills and flows. This file only
+# adds what the specs do not say in machine-readable form. Paths are relative to the workspace.
+# Secrets never go here: the API key is read from the environment variable named in api_key_env.
+
+version: 1
+
+model:
+  provider: anthropic            # adapter: integration/infrastructure/anthropic_model.py
+  name: claude-opus-5-5
+  api_key_env: ANTHROPIC_API_KEY
+  base_url: https://api.anthropic.com
+  timeout_seconds: 120
+  max_retries: 3                 # transient errors only (connection, timeout, 429, 5xx)
+  max_tokens_per_turn: 4096
+  price_per_mtok: {input: 15.0, output: 75.0}   # USD per million tokens, for the cost estimate only
+
+network:
+  allow_hosts: [api.anthropic.com]
+
+workspace: .                     # the project the roles work on
+state_dir: .agent                # runs, epics, local tickets and docs (git-ignored)
+
+limits:
+  max_steps: 20
+  token_limit: 200000
+  retry_limit: 2                 # failed attempts per flow step before an escalation gate
+  context_char_limit: 120000
+  max_denials: 3
+
+tools:
+  max_output_chars: 20000
+  command_timeout_seconds: 60
+  # run_command executes these prefixes even in dry-run because they only read
+  read_only_commands:
+    - [git, status]
+    - [git, log]
+    - [git, diff]
+    - [git, show]
+  # never readable, whatever the role's read scope (secrets)
+  secret_globs: [".env", ".env.*", "*.pem", "*.key", "id_rsa*", "*.p8"]
+
+shared_docs:
+  always: [rules.md]
+
+# Which role runs each skill of each flow. Specs: the "Siapa" column of develop-tiket and the
+# "Peranmu" line of every other flow. Team-mode roles run as the main role in 1.0 (sequential).
+flows:
+  validate-tiket:
+    role: validator
+  develop-tiket:
+    role: spv
+    skills:
+      matrix-env: contract-runner
+      write-plan: planner
+      open-pr: release
+      implement-tdd: coder
+      mock-api: coder
+      review-code: reviewer
+      test-browser: qa
+      check-a11y: qa
+      deploy-preview: release
+      post-summary: release
+      move-ticket: release
+  rilis-tiket:
+    role: release
+  branch-manager:
+    role: release
+    skills:
+      run-regression: qa
+      smoke-live: qa
+  audit-issue:
+    role: auditor
+    skills:
+      compare-attachments: analis
+
+# Deny by default. A role may only use the tools listed here, inside its path scopes.
+# approval_required_tools always stop at a gate; write_requires_approval stops every write.
+x-read: &read [read_file, list_dir, search_text, ticket_read]
+
+roles:
+  spv:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file, docs_publish, ticket_update]
+    read: ["."]
+    write: [.agent/work, .agent/docs]
+    write_requires_approval: false
+    approval_required_tools: [ticket_update, docs_publish]
+  planner:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file]
+    read: ["."]
+    write: [.agent/work]
+    write_requires_approval: false
+  validator:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file, docs_publish, ticket_update]
+    read: ["."]
+    write: [.agent/work, .agent/docs]
+    write_requires_approval: false
+    approval_required_tools: [ticket_update, docs_publish]
+  coder:
+    tools: [read_file, list_dir, search_text, write_file, run_command]
+    read: ["."]
+    write: [src, tests, .agent/work]
+    commands: [[git, status], [git, diff], [git, log]]
+    write_requires_approval: true
+  reviewer:
+    tools: [read_file, list_dir, search_text, write_file, run_command]
+    read: ["."]
+    write: [.agent/work]
+    commands: [[git, diff], [git, log], [git, show]]
+    write_requires_approval: false
+  qa:
+    tools: [read_file, list_dir, search_text, write_file, run_command]
+    read: ["."]
+    write: [.agent/work]
+    commands: [[git, status], [git, log]]
+    write_requires_approval: false
+  release:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file, docs_publish, ticket_update, run_command]
+    read: ["."]
+    write: [.agent/work, .agent/docs]
+    commands: [[git, status], [git, log]]
+    write_requires_approval: false
+    approval_required_tools: [ticket_update, docs_publish]
+  contract-runner: {tools: *read, read: ["."]}
+  pdm: {tools: *read, read: ["."]}
+  product-designer: {tools: *read, read: ["."]}
+  hoe: {tools: *read, read: ["."]}
+  eskalasi: {tools: *read, read: ["."]}
+  pjm: {tools: *read, read: ["."]}
+  analis:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file]
+    read: ["."]
+    write: [.agent/work]
+    write_requires_approval: false
+  auditor:
+    tools: [read_file, list_dir, search_text, ticket_read, write_file, docs_publish]
+    read: ["."]
+    write: [.agent/work, .agent/docs]
+    write_requires_approval: false
+    approval_required_tools: [docs_publish]
