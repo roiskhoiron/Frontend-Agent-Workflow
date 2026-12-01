@@ -2,3 +2,19 @@
 .private-denylist
 node_modules/
 .superpowers/
+
+# agentic runtime: state, run logs, secrets, Python build output
+.agent/
+.env
+.env.*
+!templates/env.agent.local
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
