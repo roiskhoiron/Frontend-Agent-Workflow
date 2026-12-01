@@ -3,7 +3,7 @@
 # blocked in read-only audit mode except read verbs.
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-G="$REPO/hooks/guard-frontend.sh"
+G="$REPO/adapters/harness/hooks/guard-frontend.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export AGENT_WORKFLOW_STATE="$T/st"
 check() { # expected-exit audit(1|'') command

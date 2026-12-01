@@ -3,7 +3,7 @@
 # (diblokir), Jira tetap jalan lewat board-status.json maupun jira-transitions.json milik kit Mobile.
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-G="$REPO/hooks/guard-frontend.sh"
+G="$REPO/adapters/harness/hooks/guard-frontend.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/st" "$T/none"
 cat > "$T/st/board-status.json" <<'J'

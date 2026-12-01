@@ -3,7 +3,7 @@
 # transition check and audit-mode write block must cover all of them, incl. the generic executors.
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-G="$REPO/hooks/guard-frontend.sh"
+G="$REPO/adapters/harness/hooks/guard-frontend.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/st"
 echo '{"PROJ":{"allow":["21","31"],"names":{"21":"In Progress","31":"Ready To Review"}}}' > "$T/st/jira-transitions.json"

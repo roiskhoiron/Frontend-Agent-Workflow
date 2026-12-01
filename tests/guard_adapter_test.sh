@@ -3,7 +3,7 @@
 # dan penolakan dijawab dalam format agen itu (exit 2, atau JSON deny untuk Cursor).
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-A="$REPO/hooks/guard-adapter.sh"
+A="$REPO/adapters/harness/hooks/guard-adapter.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export AGENT_WORKFLOW_STATE="$T/st"; mkdir -p "$T/st"
 W="$T/w"; git init -q "$W"; git -C "$W" remote add origin "$T/o.git"; git -C "$W" remote add upstream "$T/u.git"

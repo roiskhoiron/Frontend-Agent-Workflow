@@ -4,12 +4,13 @@ REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 # fixture kit (independent of what skills/agents the real repo has right now)
 mkfix() { # dir
-  mkdir -p "$1/skills/_shared" "$1/skills/validate-tiket" "$1/skills/read-ticket" "$1/agents" "$1/hooks" "$1/templates" "$1/launchd"
-  cp "$REPO/install.sh" "$1/"; cp "$REPO/launchd/"*.plist "$1/launchd/"
+  local h="$1/adapters/harness"
+  mkdir -p "$1/skills/_shared" "$1/skills/validate-tiket" "$1/skills/read-ticket" "$1/agents" "$h/hooks" "$h/templates" "$h/launchd"
+  cp "$REPO/install.sh" "$1/"; cp "$REPO/adapters/harness/install.sh" "$h/"; cp "$REPO/adapters/harness/launchd/"*.plist "$h/launchd/"
   echo '# rules' > "$1/skills/_shared/rules.md"; echo x > "$1/skills/validate-tiket/SKILL.md"; echo x > "$1/skills/read-ticket/SKILL.md"
-  echo x > "$1/agents/spv.md"; printf '#!/bin/sh\nexit 0\n' > "$1/hooks/guard-frontend.sh"; chmod +x "$1/hooks/guard-frontend.sh"
-  cp "$REPO/hooks/guard-adapter.sh" "$1/hooks/"
-  printf '# Frontend agent workflow\n- isi\n' > "$1/templates/agent-instructions.md"
+  echo x > "$1/agents/spv.md"; printf '#!/bin/sh\nexit 0\n' > "$h/hooks/guard-frontend.sh"; chmod +x "$h/hooks/guard-frontend.sh"
+  cp "$REPO/adapters/harness/hooks/guard-adapter.sh" "$h/hooks/"
+  printf '# Frontend agent workflow\n- isi\n' > "$h/templates/agent-instructions.md"
 }
 K="$T/kit"; mkfix "$K"; K=$(cd "$K" && pwd -P)
 H="$T/h1"; mkdir -p "$H/.claude"
@@ -25,7 +26,7 @@ assert_eq "$K" "$(readlink "$H/.agent-workflow/frontend-kit")" "kit pointer ~/.a
 assert_eq no "$([ -e "$H/.claude/skills/_shared" ] && echo yes || echo no)" "_shared bukan skill"
 assert_eq "$K/agents/spv.md" "$(readlink "$H/.claude/agents/spv.md")" "agent symlink"
 assert_eq 1 "$(jq '[.hooks.PreToolUse[]|select(.hooks[0].command|test("guard-frontend.sh"))]|length' "$S")" "guard hook once"
-assert_eq "\"$K/hooks/guard-frontend.sh\"" "$(jq -r '.hooks.PreToolUse[]|select(.hooks[0].command|test("guard-frontend"))|.hooks[0].command' "$S")" "guard path quoted"
+assert_eq "\"$K/adapters/harness/hooks/guard-frontend.sh\"" "$(jq -r '.hooks.PreToolUse[]|select(.hooks[0].command|test("guard-frontend"))|.hooks[0].command' "$S")" "guard path quoted"
 assert_eq 'Bash|Edit|Write|MultiEdit|NotebookEdit|mcp__.*Atlassian.*__.*|mcp__.*[Gg]it[HhLl][a-z]*__.*' "$(jq -r '.hooks.PreToolUse[]|select(.hooks[0].command|test("guard-frontend"))|.matcher' "$S")" "guard matcher"
 assert_eq 1 "$(jq '[.hooks.PreToolUse[]|select(.hooks[0].command=="rtk hook claude")]|length' "$S")" "other hook preserved"
 assert_eq "Bash|Edit" "$(jq -r --arg c "$MG" '.hooks.PreToolUse[]|select(.hooks[0].command==$c)|.matcher' "$S")" "mobile guard.sh entry untouched"
@@ -58,7 +59,7 @@ H4="$T/h4"; mkdir -p "$H4/.claude"
 jq -n '{hooks:{PreToolUse:[{matcher:"Bash",hooks:[{type:"command",command:"\"/old/place/hooks/guard-frontend.sh\""}]}]}}' > "$H4/.claude/settings.json"
 bash "$K/install.sh" --home "$H4" >/dev/null 2>&1
 assert_eq 1 "$(jq '[.hooks.PreToolUse[]|select(.hooks[0].command|test("guard-frontend"))]|length' "$H4/.claude/settings.json")" "upgrade: guard once"
-assert_eq "\"$K/hooks/guard-frontend.sh\"" "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$H4/.claude/settings.json")" "upgrade: path updated"
+assert_eq "\"$K/adapters/harness/hooks/guard-frontend.sh\"" "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$H4/.claude/settings.json")" "upgrade: path updated"
 
 # repo path with a space
 R="$T/my kit"; mkfix "$R"; H5="$T/h5"; mkdir -p "$H5"
@@ -76,11 +77,11 @@ H7="$T/h7"; mkdir -p "$H7"
 assert_exit 0 "global: semua agen" -- bash "$K/install.sh" --home "$H7" --agent all --scope global
 assert_eq "$K/skills/read-ticket" "$(readlink "$H7/.agents/skills/read-ticket")" "skill di ~/.agents/skills"
 assert_eq 1 "$(jq '[.hooks.PreToolUse[]|select(.matcher=="Bash")]|length' "$H7/.codex/hooks.json")" "codex PreToolUse Bash"
-assert_eq "\"$K/hooks/guard-adapter.sh\" codex" "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$H7/.codex/hooks.json")" "codex lewat adapter"
+assert_eq "\"$K/adapters/harness/hooks/guard-adapter.sh\" codex" "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$H7/.codex/hooks.json")" "codex lewat adapter"
 assert_eq "run_shell_command|write_file|replace" "$(jq -r '.hooks.BeforeTool[0].matcher' "$H7/.gemini/settings.json")" "gemini BeforeTool"
 assert_eq 1 "$(jq '.version' "$H7/.copilot/hooks/frontend-workflow.json")" "copilot hook file"
-assert_eq "\"$K/hooks/guard-adapter.sh\" copilot" "$(jq -r '.hooks.preToolUse[0].bash' "$H7/.copilot/hooks/frontend-workflow.json")" "copilot preToolUse"
-assert_eq "\"$K/hooks/guard-adapter.sh\" cursor" "$(jq -r '.hooks.beforeShellExecution[0].command' "$H7/.cursor/hooks.json")" "cursor beforeShellExecution"
+assert_eq "\"$K/adapters/harness/hooks/guard-adapter.sh\" copilot" "$(jq -r '.hooks.preToolUse[0].bash' "$H7/.copilot/hooks/frontend-workflow.json")" "copilot preToolUse"
+assert_eq "\"$K/adapters/harness/hooks/guard-adapter.sh\" cursor" "$(jq -r '.hooks.beforeShellExecution[0].command' "$H7/.cursor/hooks.json")" "cursor beforeShellExecution"
 for f in .claude/CLAUDE.md .codex/AGENTS.md .gemini/GEMINI.md .config/opencode/AGENTS.md; do
   assert_eq 1 "$(grep -c '^# Frontend agent workflow' "$H7/$f")" "instruksi global $f"
 done
@@ -118,4 +119,9 @@ assert_exit 2 "folder project tidak ada" -- bash "$K/install.sh" --home "$H9" --
 H10="$T/h10"; mkdir -p "$H10"
 bash "$K/install.sh" --home "$H10" </dev/null >/dev/null 2>&1
 assert_eq yes "$([ -L "$H10/.claude/skills/read-ticket" ] && echo yes)" "default non-terminal: claude global"
+
+# the harness installer can also be called at its new place; the root install.sh is a forwarding stub
+H11="$T/h11"; mkdir -p "$H11"
+assert_exit 0 "moved installer runs directly" -- bash "$K/adapters/harness/install.sh" --home "$H11" --agent codex --yes
+assert_eq "$K/skills/read-ticket" "$(readlink "$H11/.agents/skills/read-ticket")" "moved installer links skills of the kit root"
 echo "install_test FAILS=$FAILS"; exit $FAILS

@@ -104,6 +104,6 @@ assert_eq 2 "$(grep -c REFUSE "$LOG")" "refusals logged (outside, ..)"
 assert_eq yes "$([ -s "$T/notified" ] && echo yes)" "refusal notified"
 reset; printf '#!/bin/sh\nexit 3\n' > "$T/npm"; run "2026-11-01 03:40"
 assert_eq 1 "$(grep -c 'failed (exit 3)' "$LOG")" "tool failure logged with code"
-command -v plutil >/dev/null && assert_exit 0 "plist lint" -- plutil -lint "$REPO/launchd/com.frontendworkflow.housekeeping.plist"
-assert_exit 0 "plist is well-formed xml" -- python3 -c "import plistlib,sys;plistlib.load(open(sys.argv[1],'rb'))" "$REPO/launchd/com.frontendworkflow.housekeeping.plist"
+command -v plutil >/dev/null && assert_exit 0 "plist lint" -- plutil -lint "$REPO/adapters/harness/launchd/com.frontendworkflow.housekeeping.plist"
+assert_exit 0 "plist is well-formed xml" -- python3 -c "import plistlib,sys;plistlib.load(open(sys.argv[1],'rb'))" "$REPO/adapters/harness/launchd/com.frontendworkflow.housekeeping.plist"
 echo "housekeeping_test FAILS=$FAILS"; [ "$FAILS" = 0 ]

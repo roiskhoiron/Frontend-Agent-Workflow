@@ -3,7 +3,7 @@
 # folders from ~/.agent-workflow/build-roots.txt only rebuildable web artifacts; QA temp output free.
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-G="$REPO/hooks/guard-frontend.sh"
+G="$REPO/adapters/harness/hooks/guard-frontend.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 W="$T/web"
 git init -q "$W"; git -C "$W" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init

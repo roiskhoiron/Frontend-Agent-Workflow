@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/lib.sh"
 REPO="$(cd "$(dirname "$0")/.." && pwd -P)"
-G="$REPO/hooks/guard-frontend.sh"
+G="$REPO/adapters/harness/hooks/guard-frontend.sh"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 M="$T/main"; L="$T/linked"
 git init -q "$M"; git -C "$M" -c user.name=t -c user.email=t@t commit -q --allow-empty -m i
