@@ -77,6 +77,8 @@ flows:
 
 # Deny by default. A role may only use the tools listed here, inside its path scopes.
 # approval_required_tools always stop at a gate; write_requires_approval stops every write.
+# ticket_update needs approval in 1.0: stricter than the specs (they let the validator move a ticket
+# to In Progress on its own) because it is an outward-facing change. Publishing a report does not.
 x-read: &read [read_file, list_dir, search_text, ticket_read]
 
 roles:
@@ -85,7 +87,7 @@ roles:
     read: ["."]
     write: [.agent/work, .agent/docs]
     write_requires_approval: false
-    approval_required_tools: [ticket_update, docs_publish]
+    approval_required_tools: [ticket_update]
   planner:
     tools: [read_file, list_dir, search_text, ticket_read, write_file]
     read: ["."]
@@ -96,7 +98,7 @@ roles:
     read: ["."]
     write: [.agent/work, .agent/docs]
     write_requires_approval: false
-    approval_required_tools: [ticket_update, docs_publish]
+    approval_required_tools: [ticket_update]
   coder:
     tools: [read_file, list_dir, search_text, write_file, run_command]
     read: ["."]
@@ -121,7 +123,7 @@ roles:
     write: [.agent/work, .agent/docs]
     commands: [[git, status], [git, log]]
     write_requires_approval: false
-    approval_required_tools: [ticket_update, docs_publish]
+    approval_required_tools: [ticket_update]
   contract-runner: {tools: *read, read: ["."]}
   pdm: {tools: *read, read: ["."]}
   product-designer: {tools: *read, read: ["."]}
@@ -138,4 +140,3 @@ roles:
     read: ["."]
     write: [.agent/work, .agent/docs]
     write_requires_approval: false
-    approval_required_tools: [docs_publish]
