@@ -76,6 +76,20 @@ the handoff text the roles write; the runtime does not branch on them (see `know
 `RunCompleted`, `RunFailed` (mission). Spec equivalents: "lapor ke SPV" ≈ `HandoffProduced`,
 "tanya user" ≈ `GateRequested`.
 
+## Application services and DTOs
+| Code name | Context | Meaning |
+|---|---|---|
+| `WorkflowService` | workflow | Use cases RunEpic, RunTicket, ResumeRun, ApproveGate, RejectGate, ValidateConfig; orchestration epic → ticket → role |
+| `EpicReport`, `StepOutcome` | workflow | What a workflow command did: one outcome per role run, pending gates, halted tickets |
+| `RuntimeSettings` | workflow | Limits and per-role policies from `config/runtime.yaml` |
+| `SpecCatalog` | workflow | Port: roles, skills, flows and shared docs read from the spec files |
+| `TicketView` | workflow | What the ticket platform returns (untrusted text) |
+| `ExecutionService` | execution | Starts, resumes and decides gates of role runs |
+| `RoleRunRequest`, `RoleRunResult` | execution | Input and output of one role run |
+| `LoopLimits` | execution | Max tokens per turn, context size, consecutive denials |
+| `ModelRequest`, `ModelResponse`, `Message`, `ToolSpec` | execution | The runtime's own model message types (no provider types) |
+| `Authorizer`, `PolicyConfig`, `AccessRequest`, `AccessDecision` | governance | Policy decisions offered to other contexts as plain data |
+
 ## integration (generic)
 
 | Code name | Meaning |
@@ -86,3 +100,9 @@ the handoff text the roles write; the runtime does not branch on them (see `know
 | `DocsPlatformPort` | Publish a report and return its link (spec `/write-report`) |
 | `RunRepository`, `EpicRepository` | Persistence of runs (event log) and epics |
 | `Clock` | Current time (keeps the domain free of I/O) |
+| `ToolRegistry` | `ToolPort` adapter: the tools, their JSON schemas and executors |
+| `AnthropicModelAdapter` | `ModelPort` adapter for the Anthropic Messages API |
+| `ScriptedModel` | `ModelPort` fake used by tests, evals and `--model-script` |
+| `FileRunRepository`, `FileEpicRepository` | Event log and epic snapshots under `.agent/` |
+| `LocalTicketPlatform`, `LocalDocsPlatform` | File-based ticket and docs platforms |
+| `FileSpecCatalog` | `SpecCatalog` adapter reading `agents/` and `skills/` |

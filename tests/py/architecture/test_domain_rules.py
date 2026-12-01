@@ -108,7 +108,7 @@ def test_every_domain_class_is_in_the_glossary() -> None:
 
 def test_glossary_domain_terms_exist_in_code() -> None:
     text = (ROOT / "docs" / "glossary.md").read_text()
-    domain_part = text.split("## integration")[0]
+    domain_part = text.split("## Application services")[0]
     named = set(re.findall(r"^\| `([A-Z][A-Za-z]+)`", domain_part, flags=re.M))
     named |= {
         "RunStarted",
@@ -122,3 +122,15 @@ def test_glossary_domain_terms_exist_in_code() -> None:
     }
     missing = named - domain_classes()
     assert not missing, f"glossary names without a domain class: {sorted(missing)}"
+
+
+def test_every_glossary_code_name_is_defined_in_src() -> None:
+    text = (ROOT / "docs" / "glossary.md").read_text()
+    names = set()
+    for line in text.splitlines():
+        if line.startswith("| `"):
+            first_cell = line.split("|")[1]
+            names |= set(re.findall(r"`([A-Z][A-Za-z]+)`", first_cell))
+    source = "\n".join(p.read_text() for p in SRC.rglob("*.py"))
+    missing = sorted(n for n in names if not re.search(rf"^class {n}\b", source, flags=re.M))
+    assert not missing, f"glossary names without a class in src/agent: {missing}"
